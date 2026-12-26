@@ -12,15 +12,17 @@ permissions:
 jobs:
   build-arm64:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"
       CCACHE_HARDLINK: "true"
       CCACHE_NOHASHDIR: "true"
-      CCACHE_MAXSIZE: "5G"
+      CCACHE_MAXSIZE: "4G"
+      CMAKE_BUILD_PARALLEL_LEVEL: "2"
     steps:
       - name: Free disk space on runner
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk/26* /usr/local/lib/android/sdk/ndk/25* /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo rm -rf /usr/share/dotnet /usr/share/swift /usr/local/lib/android/sdk/ndk/26* /usr/local/lib/android/sdk/ndk/25* /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/platforms/android-33 /usr/local/lib/android/sdk/platforms/android-34 || true
           df -h
 
       - name: Checkout repository with submodules
@@ -29,7 +31,7 @@ jobs:
           submodules: 'recursive'
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -46,8 +48,6 @@ jobs:
           SDKMANAGER="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
           echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          echo "=== Matching platforms ==="
-          "$SDKMANAGER" --list --channel=1 2>/dev/null | grep -E "platforms;android-3[67]|build-tools;37|ndk;27\.3" || true
           PLAT_PKG="$("$SDKMANAGER" --list --channel=1 2>/dev/null | awk '{print $1}' | grep -E '^platforms;android-37(\.0)?$' | head -n 1)"
           if [ -z "$PLAT_PKG" ]; then
             PLAT_PKG="$("$SDKMANAGER" --list --channel=3 2>/dev/null | awk '{print $1}' | grep -E '^platforms;android-37' | head -n 1)"
@@ -67,8 +67,8 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           echo 'org.gradle.caching=true' >> ~/.gradle/gradle.properties
-          echo 'org.gradle.parallel=true' >> ~/.gradle/gradle.properties
-          echo 'org.gradle.jvmargs=-Xmx8g -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
+          echo 'org.gradle.parallel=false' >> ~/.gradle/gradle.properties
+          echo 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -XX:+UseParallelGC' >> ~/.gradle/gradle.properties
 
           echo "singleAbi=arm64-v8a" >> local.properties
           echo "apiId=${API_ID:-0}" >> local.properties
@@ -111,8 +111,11 @@ jobs:
           JSON
           fi
 
+      - name: Compile Java/Kotlin first (fail fast)
+        run: ./gradlew :TMessagesProj:compileDebugJavaWithJavac --no-daemon --max-workers=2
+
       - name: Build Nekogram-Ayu arm64-v8a debug APK
-        run: ./gradlew :TMessagesProj_App:assembleDebug --no-daemon
+        run: ./gradlew :TMessagesProj_App:assembleDebug --no-daemon --max-workers=2
 
       - name: Prepare APK artifact
         run: |
