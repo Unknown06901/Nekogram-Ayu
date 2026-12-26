@@ -43,11 +43,18 @@ jobs:
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
-          if [ -n "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --licenses > /dev/null || true
-            "$SDKMANAGER" "build-tools;37.0.0" "ndk;27.3.13750724" "platforms;android-37" "cmake;3.22.1"
+          SDKMANAGER="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -n 1)"
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          echo "=== Matching platforms ==="
+          "$SDKMANAGER" --list --channel=1 2>/dev/null | grep -E "platforms;android-3[67]|build-tools;37|ndk;27\.3" || true
+          PLAT_PKG="$("$SDKMANAGER" --list --channel=1 2>/dev/null | awk '{print $1}' | grep -E '^platforms;android-37(\.0)?$' | head -n 1)"
+          if [ -z "$PLAT_PKG" ]; then
+            PLAT_PKG="$("$SDKMANAGER" --list --channel=3 2>/dev/null | awk '{print $1}' | grep -E '^platforms;android-37' | head -n 1)"
           fi
+          echo "Resolved platform package: ${PLAT_PKG:-platforms;android-37}"
+          "$SDKMANAGER" --channel=1 "build-tools;37.0.0" "ndk;27.3.13750724" "${PLAT_PKG:-platforms;android-37}" "cmake;3.22.1" || \
+            "$SDKMANAGER" --channel=3 "build-tools;37.0.0" "ndk;27.3.13750724" "${PLAT_PKG:-platforms;android-37}" "cmake;3.22.1"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
