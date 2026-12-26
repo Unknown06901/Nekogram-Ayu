@@ -104,9 +104,6 @@ android {
             include "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
         }
     }
-    if (localProperties.getProperty("singleAbi") != null) {
-        defaultConfig.ndk.abiFilters = [localProperties.getProperty("singleAbi")]
-    }
     namespace 'org.telegram.messenger.regular'
 
     dependenciesInfo {
