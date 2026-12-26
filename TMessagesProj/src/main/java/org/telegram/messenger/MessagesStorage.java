@@ -15595,17 +15595,24 @@ public class MessagesStorage extends BaseController {
                                 }
                             }
                         }
-                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser) {
+                        boolean ayuShouldSave = tw.nekomimi.nekogram.ayu.AyuConfig.saveDeletedMessages;
+                        if (!ayuShouldSave && !DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser) {
                             continue;
                         }
                         NativeByteBuffer data = cursor.byteBufferValue(1);
                         if (data != null) {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                             message.readAttachPath(data, currentUser);
+                            if (ayuShouldSave) {
+                                tw.nekomimi.nekogram.ayu.AyuMessagesHelper.saveDeletedMessage(currentAccount, message);
+                            }
                             if (deletedMessages != null) {
                                 deletedMessages.add(message);
                             }
                             data.reuse();
+                            if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser) {
+                                continue;
+                            }
                             if (DialogObject.isEncryptedDialog(did) || deleteFiles) {
                                 addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, false);
                             }

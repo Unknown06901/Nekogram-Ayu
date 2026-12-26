@@ -21,7 +21,7 @@ public class FlagSecureReason {
     private boolean value = false;
 
     public void invalidate() {
-        boolean newValue = attached && condition != null && condition.run();
+        boolean newValue = !tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isFlagSecureDisabled() && attached && condition != null && condition.run();
         if (newValue != value) {
             update((value = newValue) ? +1 : -1);
         }
@@ -64,7 +64,7 @@ public class FlagSecureReason {
             return;
         }
 
-        if (isSecuredNow(window)) {
+        if (!tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isFlagSecureDisabled() && isSecuredNow(window)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             AndroidUtilities.logFlagSecure();
         } else {

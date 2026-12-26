@@ -88,16 +88,24 @@ android {
 
         multiDexEnabled true
 
-        manifestPlaceholders = [MAPS_API_KEY: localProperties.get("mapsApiKey")]
+        manifestPlaceholders = [MAPS_API_KEY: localProperties.get("mapsApiKey", "")]
     }
 
     splits.abi {
         var buildingBundle = gradle.startParameter.taskNames.any { it.startsWith("bundle") }
+        var singleAbi = localProperties.getProperty("singleAbi")
         enable !buildingBundle
-        universalApk true
+        universalApk singleAbi == null
 
         reset()
-        include "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+        if (singleAbi != null) {
+            include singleAbi
+        } else {
+            include "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+        }
+    }
+    if (localProperties.getProperty("singleAbi") != null) {
+        defaultConfig.ndk.abiFilters = [localProperties.getProperty("singleAbi")]
     }
     namespace 'org.telegram.messenger.regular'
 

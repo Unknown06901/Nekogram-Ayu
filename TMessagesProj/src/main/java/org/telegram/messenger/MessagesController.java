@@ -4636,7 +4636,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isChatNoForwards(TLRPC.Chat chat) {
-        if (NekoConfig.shouldNOTTrustMe) {
+        if (NekoConfig.shouldNOTTrustMe || tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isRestrictedBypassEnabled()) {
             return false;
         }
         if (chat == null) {
@@ -4664,6 +4664,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isUserNoForwards(TLRPC.UserFull userFull) {
+        if (tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isRestrictedBypassEnabled()) {
+            return false;
+        }
         if (userFull == null) {
             return false;
         }
@@ -8655,7 +8658,7 @@ public class MessagesController extends BaseController implements NotificationCe
         SimBindController.getInstance(currentAccount).onTimerTick();
 
         if (getUserConfig().isClientActivated() && !getUserConfig().getCurrentUser().bot) {
-            if (!ignoreSetOnline && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
+            if (!ignoreSetOnline && !tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isGhostBlockingOnline() && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
                     if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
@@ -9565,6 +9568,9 @@ public class MessagesController extends BaseController implements NotificationCe
             dialogs.put(dialogId, threads = new LongSparseArray<>());
         }
         if (threads.get(threadMsgId) != null) {
+            return false;
+        }
+        if (tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isGhostBlockingTyping()) {
             return false;
         }
         if (!DialogObject.isEncryptedDialog(dialogId)) {
@@ -12585,6 +12591,10 @@ public class MessagesController extends BaseController implements NotificationCe
         long dialogId = messageObject.getDialogId();
         getMessagesStorage().markMessagesContentAsRead(dialogId, arrayList, 0, 0);
         getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, dialogId, arrayList);
+        tw.nekomimi.nekogram.ayu.AyuMessagesHelper.saveTtlMediaIfNeeded(currentAccount, messageObject);
+        if (tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isGhostBlockingRead()) {
+            return;
+        }
         if (messageObject.getId() < 0) {
             markMessageAsRead(messageObject.getDialogId(), messageObject.messageOwner.random_id, Integer.MIN_VALUE);
         } else {
@@ -12737,6 +12747,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        if (tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isGhostBlockingRead()) {
+            return;
+        }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
@@ -17711,6 +17724,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
 
                 MessageObject.getDialogId(message);
+                tw.nekomimi.nekogram.ayu.AyuMessagesHelper.saveEditedMessage(currentAccount, message);
 
                 ConcurrentHashMap<Long, Integer> read_max = message.out ? dialogs_read_outbox_max : dialogs_read_inbox_max;
                 Integer value = read_max.get(message.dialog_id);
@@ -22745,6 +22759,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isSponsoredDisabled() {
+        if (tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isSponsoredHidden()) {
+            return true;
+        }
         TLRPC.UserFull userFull = getUserFull(getUserConfig().getClientUserId());
         if (userFull == null) return false;
         return !userFull.sponsored_enabled;

@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 
 import tw.nekomimi.nekogram.accessibility.AccessibilitySettingsActivity;
+import tw.nekomimi.nekogram.ayu.AyuSettingsActivity;
 import tw.nekomimi.nekogram.helpers.CloudSettingsHelper;
 import tw.nekomimi.nekogram.helpers.PasscodeHelper;
 import tw.nekomimi.nekogram.helpers.remote.ConfigHelper;
@@ -46,6 +47,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
     private final List<ConfigHelper.News> newsList = new ArrayList<>();
 
+    private final int ayuRow = rowId++;
     private final int generalRow = rowId++;
     private final int appearanceRow = rowId++;
     private final int chatRow = rowId++;
@@ -158,6 +160,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
         items.add(UItem.asCustomShadow(topView, 200 - 12));
 
+        items.add(UItem.asButton(ayuRow, R.drawable.msg_secret, "Ghost Mode & Ayu").slug("ayu"));
         items.add(UItem.asButton(generalRow, R.drawable.msg_media, LocaleController.getString(R.string.General)).slug("general"));
         items.add(UItem.asButton(appearanceRow, R.drawable.msg_theme, LocaleController.getString(R.string.ChangeChannelNameColor2)).slug("appearance"));
         items.add(UItem.asButton(chatRow, R.drawable.msg_discussion, LocaleController.getString(R.string.Chat)).slug("chat"));
@@ -197,7 +200,9 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             return;
         }
         var id = item.id;
-        if (id == chatRow) {
+        if (id == ayuRow) {
+            presentFragment(new AyuSettingsActivity());
+        } else if (id == chatRow) {
             presentFragment(new NekoChatSettingsActivity());
         } else if (id == generalRow) {
             presentFragment(new NekoGeneralSettingsActivity());

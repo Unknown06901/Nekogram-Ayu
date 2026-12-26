@@ -585,6 +585,9 @@ public class UserConfig extends BaseController {
     }
 
     public boolean isPremium() {
+        if (tw.nekomimi.nekogram.ayu.AyuMessagesHelper.isLocalPremiumEnabled()) {
+            return true;
+        }
         TLRPC.User user = currentUser;
         if (user == null) {
             return false;

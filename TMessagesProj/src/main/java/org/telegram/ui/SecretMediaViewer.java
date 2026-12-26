@@ -1378,6 +1378,7 @@ public class SecretMediaViewer implements NotificationCenter.NotificationCenterD
         if (object == null) {
             return;
         }
+        tw.nekomimi.nekogram.ayu.AyuMessagesHelper.saveTtlMediaIfNeeded(currentAccount, messageObject);
 
         //messageObject.messageOwner.destroyTime = (int) (System.currentTimeMillis() / 1000 + ConnectionsManager.getInstance().getTimeDifference()) + 4;
 
